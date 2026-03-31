@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Этнофестиваль «Истоки» — Схема</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        body { font-family: 'Inter', sans-serif; overflow: hidden; }
+        .node-circle { transition: all 0.3s ease; cursor: pointer; }
+        .node-circle:hover { r: 65; stroke-width: 4; }
+        .modal-enter { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+
+    <div class="h-screen flex flex-col items-center relative p-4">
+        <!-- Header -->
+        <div class="mt-8 text-center z-10">
+            <h1 class="text-3xl font-bold text-orange-600 uppercase tracking-tighter">Интерактивная карта проекта</h1>
+            <div class="w-20 h-1 bg-orange-400 mx-auto mt-2 rounded-full"></div>
+        </div>
+
+        <!-- SVG Mind Map -->
+        <div class="flex-1 w-full max-w-4xl">
+            <svg id="mindmap-svg" viewBox="0 0 800 700" class="w-full h-full" preserveAspectRatio="xMidYMid meet">
+                <!-- Lines and nodes will be injected here -->
+            </svg>
+        </div>
+
+        <!-- Modal -->
+        <div id="modal-overlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden z-50 items-center justify-center p-4">
+            <div id="modal-content" class="bg-white rounded-[2rem] p-8 max-w-lg w-full shadow-2xl relative border-t-[12px] modal-enter">
+                <button onclick="closeModal()" class="absolute top-4 right-4 p-2 hover:bg-slate-100 rounded-full text-slate-400">&times;</button>
+                <h2 id="modal-title" class="text-2xl font-bold mb-6 flex items-center gap-2"></h2>
+                <div id="modal-body" class="space-y-4 max-h-[50vh] overflow-y-auto pr-2"></div>
+                <button onclick="closeModal()" id="modal-btn" class="mt-8 w-full py-4 rounded-2xl text-white font-bold shadow-lg active:scale-95 transition-transform">Закрыть</button>
+            </div>
+        </div>
+
+        <div class="pb-4 text-slate-400 text-xs italic">Нажмите на круги, чтобы раскрыть описание</div>
+    </div>
+
+    <script>
+        const data = {
+            center: { label: "ИСТОКИ", x: 400, y: 380 },
+            categories: [
+                { id: 'emotions', label: 'Эмоции и настроение', color: '#f43f5e', items: [
+                    { t: 'Радость', d: 'Искренние улыбки участников и гостей фестиваля.' },
+                    { t: 'Гордость', d: 'Осознание глубины и богатства своих корней.' },
+                    { t: 'Тепло', d: 'Атмосфера домашнего уюта и душевности.' },
+                    { t: 'Интерес', d: 'Любопытство к забытым техникам и редким ремеслам.' }
+                ]},
+                { id: 'values', label: 'Ценности и смыслы', color: '#f59e0b', items: [
+                    { t: 'Традиции', d: 'Передача знаний о культуре разным поколениям.' },
+                    { t: 'Сохранение', d: 'Защита исчезающих видов народного искусства.' },
+                    { t: 'Досуг', d: 'Качественный семейный отдых с пользой.' },
+                    { t: 'Связи', d: 'Укрепление дружбы народов через творчество.' }
+                ]},
+                { id: 'keywords', label: 'Ключевые слова', color: '#ea580c', items: [
+                    { t: 'История', d: 'Фундамент проекта и связь времен.' },
+                    { t: 'Радость', d: 'Главный двигатель фестивального духа.' },
+                    { t: 'Культура', d: 'Объединяющее начало для всех участников.' }
+                ]},
+                { id: 'tone', label: 'Тон и голос', color: '#6366f1', items: [
+                    { t: 'Мелодичный', d: 'Гармония звуков народных инструментов.' },
+                    { t: 'Вдохновляющий', d: 'Пробуждение желания творить самому.' },
+                    { t: 'Ритмичный', d: 'Энергия танца и четкость ремесла.' },
+                    { t: 'Вовлекающий', d: 'Интерактивы, где каждый — участник.' }
+                ]},
+                { id: 'images', label: 'Образы и ассоциации', color: '#10b981', items: [
+                    { t: 'Сказания', d: 'Мир легенд, мифов и народных преданий.' },
+                    { t: 'Мастера', d: 'Хранители секретов ручного труда.' },
+                    { t: 'Узоры', d: 'Визуальный язык орнаментов и вышивки.' },
+                    { t: 'Танцы', d: 'Живое движение традиций в пространстве.' }
+                ]}
+            ]
+        };
+
+        const svg = document.getElementById('mindmap-svg');
+        const radius = 220;
+
+        function init() {
+            data.categories.forEach((cat, i) => {
+                const angle = (i * (360 / data.categories.length) - 90) * (Math.PI / 180);
+                const x = Math.cos(angle) * radius + data.center.x;
+                const y = Math.sin(angle) * radius + data.center.y;
+
+                // Draw Lines
+                const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+                line.setAttribute("x1", data.center.x);
+                line.setAttribute("y1", data.center.y);
+                line.setAttribute("x2", x);
+                line.setAttribute("y2", y);
+                line.setAttribute("stroke", cat.color);
+                line.setAttribute("stroke-width", "2");
+                line.setAttribute("stroke-dasharray", "5,5");
+                line.setAttribute("opacity", "0.3");
+                svg.appendChild(line);
+
+                // Draw Group for Node
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.onclick = () => openModal(cat);
+
+                const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                circle.setAttribute("cx", x);
+                circle.setAttribute("cy", y);
+                circle.setAttribute("r", "60");
+                circle.setAttribute("fill", "white");
+                circle.setAttribute("stroke", cat.color);
+                circle.setAttribute("stroke-width", "2");
+                circle.classList.add("node-circle", "drop-shadow-sm");
+                
+                const text = document.createElementNS("http://www.w3.org/2000/svg", "foreignObject");
+                text.setAttribute("x", x - 50);
+                text.setAttribute("y", y - 30);
+                text.setAttribute("width", "100");
+                text.setAttribute("height", "60");
+                text.innerHTML = `<div style="color: ${cat.color}; font-size: 10px; font-weight: bold; text-align: center; height: 100%; display: flex; align-items: center; justify-content: center; pointer-events: none; padding: 4px; line-height: 1.2;">${cat.label}</div>`;
+
+                g.appendChild(circle);
+                g.appendChild(text);
+                svg.appendChild(g);
+            });
+
+            // Draw Center Cloud
+            const centerG = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            const cloud = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            cloud.setAttribute("d", `M${data.center.x-75},${data.center.y-35} Q${data.center.x-90},${data.center.y-45} ${data.center.x-65},${data.center.y-55} T${data.center.x-25},${data.center.y-50} T${data.center.x+10},${data.center.y-60} T${data.center.x+45},${data.center.y-50} T${data.center.x+75},${data.center.y-35} T${data.center.x+75},${data.center.y+10} T${data.center.x+45},${data.center.y+30} T${data.center.x},${data.center.y+40} T${data.center.x-45},${data.center.y+30} T${data.center.x-75},${data.center.y+10} Z`);
+            cloud.setAttribute("fill", "white");
+            cloud.setAttribute("stroke", "#ea580c");
+            cloud.setAttribute("stroke-width", "3");
+            
+            const centerText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            centerText.setAttribute("x", data.center.x);
+            centerText.setAttribute("y", data.center.y + 5);
+            centerText.setAttribute("text-anchor", "middle");
+            centerText.setAttribute("fill", "#9a3412");
+            centerText.setAttribute("style", "font-weight: bold; font-size: 14px;");
+            centerText.textContent = data.center.label;
+
+            centerG.appendChild(cloud);
+            centerG.appendChild(centerText);
+            svg.appendChild(centerG);
+        }
+
+        function openModal(cat) {
+            document.getElementById('modal-overlay').style.display = 'flex';
+            document.getElementById('modal-content').style.borderTopColor = cat.color;
+            document.getElementById('modal-title').textContent = cat.label;
+            document.getElementById('modal-title').style.color = cat.color;
+            document.getElementById('modal-btn').style.backgroundColor = cat.color;
+            
+            const body = document.getElementById('modal-body');
+            body.innerHTML = cat.items.map(i => `
+                <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                    <div class="font-bold flex items-center gap-2 mb-1" style="color: ${cat.color}">
+                        <div class="w-1.5 h-1.5 rounded-full" style="background: ${cat.color}"></div>
+                        ${i.t}
+                    </div>
+                    <div class="text-slate-600 text-sm leading-snug">${i.d}</div>
+                </div>
+            `).join('');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-overlay').style.display = 'none';
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
